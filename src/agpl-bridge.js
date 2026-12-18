@@ -281,6 +281,13 @@ export async function evaluate(code, { liveUpdate = false } = {}) {
   }
 }
 
+// A track is written as `(code).gain(...)`: when the last line of its code ends in a `//`
+// comment, a line break keeps the comment from swallowing what follows. Nothing is added
+// to code without one.
+function afterCode(code) {
+  return code.slice(code.lastIndexOf('\n') + 1).includes('//') ? '\n' : '';
+}
+
 export async function evaluateAll(tracks, bpm, options = {}) {
   try {
     if (!initialized) await init();
@@ -321,7 +328,7 @@ export async function evaluateAll(tracks, bpm, options = {}) {
     // Without an arrangement the code below is the same as for a project that ignores it
     const arrangement = options.arrangement;
     const ranges = arrangement ? audibleIntervals(arrangement.clips?.[t.id], arrangement.totalBars) : null;
-    let wrapped = `(${code}).gain(${vol.toFixed(2)})`;
+    let wrapped = `(${code}${afterCode(code)}).gain(${vol.toFixed(2)})`;
     if (pan !== 0) {
       wrapped += `.pan(${pan.toFixed(2)})`;
     }
